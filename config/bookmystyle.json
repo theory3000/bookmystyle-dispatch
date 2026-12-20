@@ -57,7 +57,7 @@
   "modules": {
     "module:api":     {"repo": "api", "allow": ["app/", "lib/", "config/locales/", "spec/", "docs/"], "build_label": "build:claude"},
     "module:agents":  {"repo": "api", "allow": ["app/services/ai/", "app/models/ai/", "spec/"], "build_label": "build:claude"},
-    "module:billing": {"repo": "api", "allow": [], "build_label": null},
+    "module:billing": {"repo": "api", "allow": ["app/", "spec/", "config/plans.yml"], "build_label": "build:claude"},
     "module:docs":    {"repo": "api", "allow": ["docs/", "README.md"], "build_label": "build:claude"},
     "module:mobile":  {"repo": "mobile", "allow": ["src/", "docs/", "jest-setup.ts"], "build_label": "build:claude"}
   },
@@ -65,17 +65,22 @@
     "type:code":  {"runner": "hosted"},
     "type:bug":   {"runner": "hosted"},
     "type:docs":  {"runner": "hosted"},
-    "type:setup": {"runner": "hosted", "human_led": true}
+    "type:setup": {"runner": "hosted"}
   },
   "mac_runner_ready": false,
   "tiers": {"tier:light": "sonnet", "tier:standard": "opus", "tier:deep": "fable"},
-  "flags": ["do-not-auto-build", "needs-design-doc", "needs-api", "needs-ryan", "migration", "api-contract", "native"],
+  "flags": ["do-not-auto-build", "review-closely", "needs-design-doc", "needs-api", "needs-ryan", "migration", "api-contract", "native"],
   "never_auto_build": [
-    "db/migrate/", "db/schema.rb", "db/structure.sql", "bin/", "config/credentials", "config/master.key",
-    "Gemfile", "Gemfile.lock", "Dockerfile", "cloudbuild*", "app/services/billing/", "app/models/billing.rb",
-    "app/controllers/billing_controller.rb", "app/controllers/stripe_webhooks_controller.rb", "config/plans.yml",
-    "ios/", "android/", "patches/", "package.json", "package-lock.json", "yarn.lock", "app.json",
-    ".env*", ".github/workflows/"
+    "db/migrate/", "db/schema.rb", "db/structure.sql",
+    "config/credentials*", "config/master.key", ".env*",
+    ".github/",
+    "Gemfile", "Gemfile.lock", "package.json", "package-lock.json", "yarn.lock", "patches/",
+    "bin/", "Dockerfile", "cloudbuild*", "app.json",
+    "ios/", "android/"
+  ],
+  "review_closely": [
+    "app/services/billing/", "app/models/billing.rb", "app/controllers/billing_controller.rb",
+    "app/controllers/stripe_webhooks_controller.rb", "config/plans.yml", "config/routes.rb", "config/initializers/"
   ],
   "contracts": ["/api/v1 response shapes", "docs/MOBILE_API.md", "Ai::ConversationMemory::MESSAGE_TYPES"]
 }

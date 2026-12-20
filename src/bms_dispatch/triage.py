@@ -92,23 +92,35 @@ def _glob_hit(path: str, patterns: list[str]) -> bool:
 
 
 def enforce_rules(spec: dict[str, Any], cfg: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
-    """Return the spec with flags the rules require, plus one reason per added flag."""
+    """Return the spec with flags the rules require, plus one reason per added flag.
+
+    Two strengths. `do-not-auto-build` is a hard stop, kept for what a branch
+    build can hurt before anyone reviews it (secrets, CI, dependency installs,
+    deploy config, the schema) and for tickets still waiting on a person or
+    another ticket. `review-closely` builds anyway: the PR is the gate, and the
+    flag tells the reviewer where to look.
+    """
     flags = set(spec["flags"])
     reasons: list[str] = []
 
+    review: list[str] = []
+
     def need(flag: str, why: str) -> None:
+        if flag == "review-closely":
+            review.append(why)
         if flag not in flags:
             flags.add(flag)
             reasons.append(why)
 
     module = spec["module"]
     allow = cfg["modules"][module]["allow"]
-    files = [f.lstrip("./") for f in spec.get("files") or []]
+    # removeprefix, not lstrip: lstrip("./") eats the dot off .github/ and .env.
+    files = [f.strip().removeprefix("./") for f in spec.get("files") or []]
 
     repo_key = cfg["modules"][module]["repo"]
 
     if spec["tier"] == "tier:deep":
-        need("do-not-auto-build", "sized deep")
+        need("review-closely", "sized deep")
     # BookMyStyle rules. There is no staging: bin/deploy migrates production Neon.
     if any(f.startswith("db/migrate/") or f in ("db/schema.rb", "db/structure.sql") for f in files):
         need("migration", "touches the schema")
@@ -132,11 +144,14 @@ def enforce_rules(spec: dict[str, Any], cfg: dict[str, Any]) -> tuple[dict[str, 
     blocked = [f for f in files if _glob_hit(f, cfg["never_auto_build"])]
     if blocked:
         need("do-not-auto-build", "touches never-auto-build paths: " + ", ".join(blocked[:4]))
-    outside = [f for f in files if allow and not any(f.startswith(a) for a in allow)]
+    sensitive = [f for f in files if f not in blocked and _glob_hit(f, cfg.get("review_closely") or [])]
+    if sensitive:
+        need("review-closely", "touches " + ", ".join(sensitive[:4]))
+    outside = [f for f in files if f not in blocked and allow and not any(f.startswith(a) for a in allow)]
     if outside:
-        need("do-not-auto-build", f"files outside {module}'s allowlist need a split: "
-             + ", ".join(outside[:4]))
+        need("review-closely", f"changes files outside {module}'s usual paths: " + ", ".join(outside[:4]))
     spec["flags"] = sorted(flags)
+    spec["review_reasons"] = review
     return spec, reasons
 
 
@@ -235,7 +250,8 @@ def tool_specs(cfg: dict[str, Any], key: str) -> list[dict[str, Any]]:
                  "tier": {"type": "string", "enum": sorted(cfg["tiers"])},
                  "flags": {"type": "array", "items": {"type": "string", "enum": cfg["flags"]}},
                  "files": {"type": "array", "items": {"type": "string"},
-                           "description": "Every repo path in play, relative to the root."},
+                           "description": "Every repo path the build will change or create, relative "
+                                          "to the root. Leave out files it only reads."},
                  "spec_markdown": {"type": "string",
                                    "description": "The spec sections, starting at Goal. No heading line, no sign-off."},
                  "what_changed": {"type": "string",
@@ -285,7 +301,7 @@ def _issue_message(issue: dict, comments: list[dict], mode: str, cfg: dict[str, 
 
 
 def _system_prompt(cfg: dict[str, Any], key: str) -> str:
-    rules = {k: cfg[k] for k in ("types", "tiers", "flags", "never_auto_build", "contracts")}
+    rules = {k: cfg.get(k) for k in ("types", "tiers", "flags", "never_auto_build", "review_closely", "contracts")}
     rules["modules"] = cfgmod.modules_for(cfg, key)
     repo = cfgmod.repo(cfg, key)
     return (read_skill("triage.SKILL.md")
@@ -374,11 +390,15 @@ def compose_comment(spec: dict[str, Any], mode: str, reasons: list[str], cfg: di
     if mode != "fresh":
         parts += ["**What changed**", "", spec["what_changed"].strip(), ""]
     parts += [spec["spec_markdown"].strip(), ""]
+    review = spec.get("review_reasons") or []
     pills = [spec["type"], spec["module"], spec["tier"], *spec["flags"]]
     parts.append("**Classification:** " + " · ".join(f"`{p}`" for p in pills))
     if "do-not-auto-build" in spec["flags"]:
-        why = "; ".join(reasons) if reasons else "see the spec"
+        why = "; ".join(r for r in reasons if r not in review) or "see the spec"
         parts += ["", f"**Human-led.** This ticket won't auto-build ({why})."]
+    elif "review-closely" in spec["flags"]:
+        why = "; ".join(review) or "see the spec"
+        parts += ["", f"**Review closely.** It builds, and the PR will say so ({why})."]
     parts += ["", "---",
               f"_👍 this comment to approve and build · 👎 to send it back · reply to change it · "
               f"{cfg['bot_signoff']} triage_"]

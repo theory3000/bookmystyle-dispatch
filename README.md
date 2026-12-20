@@ -28,13 +28,21 @@ Every surface takes `--dry-run`: it reads everything for real and logs each writ
 
 ## The BMS rules
 
-Triage applies these after the model answers, so a model mistake can only make a ticket more cautious.
+Triage applies these after the model answers, so a model mistake can only make a ticket more cautious. Every build lands on its own branch as a PR that Jason checks locally before merging, so the PR is the gate. There are two strengths of flag.
 
-- **Migrations are human-led.** There's no staging and `bin/deploy` migrates production Neon. Touching `db/migrate/` or the schema adds `migration` and `do-not-auto-build`.
-- **Contract changes go api first.** `api-contract` on a mobile ticket adds `needs-api` and holds it until the api side is serving.
-- **Billing and stylist workflow never auto-build.** `module:billing` has no build label, and `needs-ryan` holds a ticket for Ryan's call.
-- **Native and package changes are hands-on.** `ios/`, `android/`, `patches/`, package files and workflows are on the never-auto-build list.
-- Anything sized `tier:deep`, any `type:setup`, and any file outside its module's allowlist holds too.
+**`do-not-auto-build` holds the ticket.** Only for what a branch build can hurt before anyone reviews it, or a ticket that's waiting:
+
+- **Schema** (`db/migrate/`, `db/schema.rb`): no staging, and `bin/deploy` migrates production Neon. Adds `migration` too.
+- **Secrets** (`config/credentials*`, `config/master.key`, `.env*`).
+- **CI** (`.github/`): a branch's workflows run with the repo's secrets before review.
+- **Dependencies** (`Gemfile`, lockfiles, `package.json`, `patches/`): CI installs them on the branch, with secrets, before review.
+- **Deploy and build config** (`bin/`, `Dockerfile`, `cloudbuild*`, `app.json`).
+- **Native** (`ios/`, `android/`): no Mac runner, so CI can't build or check them.
+- **Waiting**: `needs-api` (the api ticket serves first), `needs-ryan` (Ryan's call), `needs-design-doc`.
+
+**`review-closely` builds anyway** and says where to look: billing code and `config/plans.yml`, `config/routes.rb`, `config/initializers/`, any changed file outside the module's usual paths, and anything sized `tier:deep`.
+
+`files` in a spec is only what the build changes or creates. A file the spec reads doesn't count.
 
 ## How triage stays safe
 

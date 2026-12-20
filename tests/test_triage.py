@@ -39,15 +39,33 @@ def test_rules_only_add_caution(cfg):
     s, why = triage.enforce_rules(spec(), cfg)
     assert s["flags"] == [] and why == []
     s, _ = triage.enforce_rules(spec(tier="tier:deep"), cfg)
-    assert "do-not-auto-build" in s["flags"]
+    assert s["flags"] == ["review-closely"]
     s, _ = triage.enforce_rules(spec(type="type:setup"), cfg)
-    assert "do-not-auto-build" in s["flags"]
+    assert s["flags"] == []
     s, why = triage.enforce_rules(spec(files=["app/models/a.rb", "config/plans.yml"]), cfg)
-    assert "do-not-auto-build" in s["flags"] and "config/plans.yml" in why[0]
+    assert s["flags"] == ["review-closely"] and "config/plans.yml" in why[0]
     s, why = triage.enforce_rules(spec(files=["config/routes.rb"]), cfg)
-    assert "do-not-auto-build" in s["flags"] and "allowlist" in why[0]
-    s, _ = triage.enforce_rules(spec(module="module:billing", files=[]), cfg)
-    assert "do-not-auto-build" in s["flags"]
+    assert s["flags"] == ["review-closely"] and "config/routes.rb" in why[0]
+    s, why = triage.enforce_rules(spec(files=["config/environments/production.rb"]), cfg)
+    assert s["flags"] == ["review-closely"] and "usual paths" in why[0]
+    s, _ = triage.enforce_rules(spec(module="module:billing", files=["app/services/billing/plan.rb"]), cfg)
+    assert s["flags"] == ["review-closely"]
+
+
+def test_hard_stops_still_hold(cfg):
+    for path in ("Gemfile", "yarn.lock", ".github/workflows/ci.yml", "config/credentials.yml.enc",
+                 ".env.production", "bin/deploy", "Dockerfile", "db/schema.rb"):
+        s, why = triage.enforce_rules(spec(files=["app/models/a.rb", path]), cfg)
+        assert "do-not-auto-build" in s["flags"], path
+        # a hard-stopped path isn't also reported as merely outside the module
+        assert not any("usual paths" in w for w in why), path
+
+
+def test_issue_175_health_fix_builds(cfg):
+    # The spec read config/routes.rb but changes only these two.
+    s, why = triage.enforce_rules(spec(type="type:bug", tier="tier:light", files=[
+        "app/controllers/api/v1/health_controller.rb", "spec/requests/api/v1/health_spec.rb"]), cfg)
+    assert s["flags"] == [] and why == []
 
 
 def test_bms_rules(cfg):
@@ -77,7 +95,10 @@ def test_comment_starts_with_marker_and_signs(cfg):
     s, why = triage.enforce_rules(spec(tier="tier:deep"), cfg)
     body = triage.compose_comment(s, "fresh", why, cfg)
     assert body.startswith(M + "\n")
-    assert "Human-led" in body and "BookMyStyleBot triage" in body
+    assert "Review closely" in body and "sized deep" in body and "BookMyStyleBot triage" in body
+    s, why = triage.enforce_rules(spec(files=["Gemfile", "config/routes.rb"]), cfg)
+    body = triage.compose_comment(s, "fresh", why, cfg)
+    assert "Human-led" in body and "Gemfile" in body and "Review closely" not in body
     rev = triage.compose_comment(spec(what_changed="- now 2v2"), "reply", [], cfg)
     assert rev.startswith(M + " (revised)") and "**What changed**" in rev
 

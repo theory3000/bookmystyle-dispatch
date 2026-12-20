@@ -113,11 +113,12 @@ def test_build_label_goes_on_alone_and_second_ticket_waits(cfg):
 def test_holds(cfg):
     base = ["spec:approved", "module:api", "type:code"]
     assert "human-led" in approval.hold_reason(issue(1, base + ["do-not-auto-build"]), [], [], cfg)
-    assert "human-led" in approval.hold_reason(issue(1, ["spec:approved", "module:api", "type:setup"]), [], [], cfg)
+    assert approval.hold_reason(issue(1, ["spec:approved", "module:api", "type:setup"]), [], [], cfg) is None
+    assert approval.hold_reason(issue(1, base + ["review-closely"]), [], [], cfg) is None
     prs = [{"head": {"ref": f"issue-{k}-x"}} for k in (7, 8)]
     assert approval.hold_reason(issue(1, base), [], prs, cfg) is None
     assert "cap 3" in approval.hold_reason(issue(1, base), [], prs, cfg, pending=1)
-    assert "no build workflow" in approval.hold_reason(issue(1, ["module:billing"]), [], [], cfg)
+    assert approval.hold_reason(issue(1, ["spec:approved", "module:billing", "type:code"]), [], [], cfg) is None
 
 
 def test_cancelled_run_retries_once(cfg):
