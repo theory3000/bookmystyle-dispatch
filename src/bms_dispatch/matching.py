@@ -93,7 +93,9 @@ def approver_verdict(reactions: list[dict], approvers: Iterable[str]) -> Optiona
 
 
 def _branch_matches(ref: str, n: int) -> bool:
-    return ref.startswith(f"issue-{n}-") or ref == f"issue-{n}" or ref.endswith(f"/issue-{n}")
+    # The build action may prefix its branch (claude/issue-{n}-<stamp>).
+    tail = ref.rsplit("/", 1)[-1]
+    return tail.startswith(f"issue-{n}-") or tail == f"issue-{n}"
 
 
 def _text_mentions(text: str, n: int) -> bool:
@@ -112,7 +114,7 @@ def prs_for_issue(prs: Iterable[dict], n: int) -> list[dict]:
 
 
 def is_agent_pr(pr: dict) -> bool:
-    return (((pr.get("head") or {}).get("ref")) or "").startswith("issue-")
+    return (((pr.get("head") or {}).get("ref")) or "").rsplit("/", 1)[-1].startswith("issue-")
 
 
 def labels_of_kind(names: Iterable[str], prefix: str) -> set[str]:

@@ -57,3 +57,10 @@ def test_lane_for():
     assert matching.lane_for({"spec:proposed"}) == "planning"
     assert matching.lane_for({"needs-review"}) == "in_progress"
     assert matching.lane_for({"deployed", "needs-review"}) == "complete"
+
+
+def test_prefixed_build_branch_matches():
+    from bms_dispatch import matching
+    pr = {"head": {"ref": "claude/issue-174-20261220-2041"}, "title": "README", "body": ""}
+    assert matching.pr_matches_issue(pr, 174) and not matching.pr_matches_issue(pr, 17)
+    assert matching.is_agent_pr(pr)

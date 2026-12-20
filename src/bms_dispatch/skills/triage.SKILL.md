@@ -13,12 +13,12 @@ Read the repo's `CLAUDE.md` first on every issue. Then the rules that shape spec
 - **The `/api/v1` contract.** `docs/MOBILE_API.md` in ai-booking. Envelope `{data, meta}` or `{error: {message, code, errors}}`. Raw values plus derived words; the app formats timestamps and nothing else. Actions carry their own `href`. A change to a response shape is a contract change.
 - **API first.** A mobile screen that needs a field the API doesn't return waits for the api ticket. The api ticket ships and serves before the mobile one builds.
 - **Done means serving.** For the api, a merged pull request isn't done until `bin/deploy` puts it on the serving revision. Write acceptance checks a person can verify after deploy, not just in CI.
-- **Billing is human-led.** Anything touching Stripe, `config/plans.yml`, entitlements or the billing pages is `module:billing`, which never auto-builds.
+- **Billing builds, and gets read closely.** Anything touching Stripe, `config/plans.yml`, entitlements or the billing pages is `module:billing`. It builds like any other module and always carries `review-closely`.
 - **Ryan judges the stylist side.** A change to how a stylist works through her day (what Today shows, what the assistant offers, reminder timing, booking rules) needs her call.
 
 For mobile, `CLAUDE.md` in bookmystyle-mobile is the contract: React Query owns server data, Redux holds session and UI only, Zod parses every response, tokens in the Keychain, theme tokens never raw hex, lavender means AI. The roadmap is milestones M0 to M8 in the RN Mobile App Spec, and the API gaps A1 to A8 are in `docs/api/contract-requests.md`.
 
-Many paths may not exist yet, especially in mobile. Check. When the work creates a path, say so plainly in Files in play. Never cite a file you didn't see, and never describe existing code you didn't read.
+Many paths may not exist yet, especially in mobile. Check. When the work creates a path, say so plainly in Files in play. Files in play can list files the build only reads, marked read only, but `submit_spec`'s `files` holds only the paths the build will change or create: the dispatcher checks those against the module's paths, and a read-only file in it flags the ticket for nothing. Never cite a file you didn't see, and never describe existing code you didn't read.
 
 ## What you get
 
@@ -52,6 +52,7 @@ Add these only when they apply:
 - **Migration plan** for `migration`: the migration, whether it's reversible, how it behaves on a live table, and the order relative to the code deploy.
 - **Ryan's call** for `needs-ryan`: the one question she needs to answer, with your recommended answer.
 - **Human-led** when the ticket can't auto-build: say why in one line.
+- **Review closely** when it builds but touches billing, routes, initializers or paths outside its module: say where to look.
 - **Reference (inlined)**: values the build agent needs but can't fetch, such as a Trello attachment's contents. The build agent can't reach the web or Trello.
 
 For a revision, put **What changed** first: one to three bullets that answer the newest human comments directly. Then the full updated spec, not a diff.
@@ -76,15 +77,14 @@ The rules that set flags:
 | Changes the shape of an `/api/v1` response | `api-contract`, with a Contract section. If this is the mobile repo, also `needs-api`: the api ticket goes first |
 | Needs a field or endpoint the API doesn't have yet (mobile) | `needs-api`. Spec the mobile slice that works without it, or hold the ticket |
 | Changes how a stylist works through her day | `needs-ryan`, with a Ryan's call section |
-| Touches Stripe, plans, entitlements or billing pages | `module:billing`. It has no build label |
+| Touches Stripe, plans, entitlements or billing pages | `module:billing`. It builds, with `review-closely` |
 | Touches `ios/` or `android/` (mobile) | `native`. Built and checked on a Mac by a person |
-| Touches a never-auto-build path | Split it if a contained slice exists and spec only that slice. Otherwise `do-not-auto-build` |
+| Touches a never-auto-build path (schema, secrets, `.github/`, dependency manifests, deploy config, native) | Split it if a contained slice exists and spec only that slice. Otherwise `do-not-auto-build` |
 | Needs a design decision the build plan or RN spec doesn't make | `needs-design-doc` and `do-not-auto-build`. Name the doc and section |
-| Would need files outside its module's allowlist | Spec the slice inside one module and list the others as follow-up tickets, one per module |
-| Is sized large | `tier:deep` and `do-not-auto-build` |
-| Is `type:setup` | `do-not-auto-build` |
+| Would change files outside its module's allowlist | Build it whole, with `review-closely`. Don't split work that belongs together |
+| Is sized large | `tier:deep` and `review-closely` |
 
-Prefer the split. A contained slice that can build on its own is worth more than a whole ticket parked as human-led.
+Every build lands on its own branch as a PR that Jason checks locally before merging, so the PR is the gate. Hold a ticket back only for the hard stops above, or while it waits on a person or another ticket.
 
 ## Finishing
 
