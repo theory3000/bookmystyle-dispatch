@@ -11,7 +11,7 @@ Run from the repo root on your Mac. Each step is safe to re-run. Nothing here pr
    - `bms-anthropic-key.txt`: a BookMyStyle API key.
    - `bms-report-webhook.txt`: the Make report scenario URL. Optional at first; runs log and skip the email without it.
    Trello uses `ppp-trello.json` (only key and token are pushed).
-4. On the board, create the labels the config leaves blank: "Dispatch to api", "Dispatch to mobile", "In triage", "From the loop" and "Human-led". `check` prints their ids.
+4. ~~Board labels and GitHub labels.~~ Done 2026-12-20: the five loop labels are on BMS Tech / Ops with their ids in config, and the loop labels exist on both repos. `check` confirms them.
 
 ## 1. Prove it locally (dry, nothing writes)
 
@@ -23,7 +23,7 @@ Run from the repo root on your Mac. Each step is safe to re-run. Nothing here pr
     python -m bms_dispatch --surface board --dry-run
     python -m bms_dispatch --surface approval --dry-run
 
-Paste the label ids into `board.labels` and the member id into `board.approver_member_id` in `config/bookmystyle.json` (or tell me and I'll commit it).
+Label ids and `approver_member_id` are already in config. Expected on the first local run: the deploy check FAILs (it only runs inside GCP, after the viewer grant), and `bms-build.yml` shows todo on api until ai-booking#172 merges.
 
 ## 2. Stand up the project
 
