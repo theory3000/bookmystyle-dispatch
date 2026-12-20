@@ -1,0 +1,28 @@
+[project]
+name = "bms-dispatch"
+version = "0.1.0"
+description = "BookMyStyle dev loop: Trello card to GitHub issue to spec to build, across ai-booking and bookmystyle-mobile."
+requires-python = ">=3.13"
+dependencies = [
+  "google-cloud-secret-manager>=2.20",
+  "requests>=2.32",
+  # triage only. 2.23 is the first release checked with server-side fallbacks.
+  "anthropic>=2.23",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+bms_dispatch = ["skills/*.md"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
