@@ -18,12 +18,15 @@ SURFACES="board triage approval"
 job_name ()  { echo "bms-$1"; }          # board -> bms-board
 sched_name () { echo "bms-$1"; }
 
-# Crons, America/Chicago, jittered off the hour.
+# Crons, America/Chicago. The managed 30-minute loop (Docs/Loop-Standard.md):
+# every surface twice an hour, offset so a card can go board -> triage ->
+# approval inside one half hour, and no surface's run can reach its own next
+# start (see the timeouts below).
 cron_for () {
   case "$1" in
-    board)    echo "13 * * * *" ;;
-    triage)   echo "19 */4 * * *" ;;
-    approval) echo "41 */4 * * *" ;;
+    board)    echo "7,37 * * * *" ;;
+    triage)   echo "13,43 * * * *" ;;
+    approval) echo "22,52 * * * *" ;;
     *) echo "unknown surface: $1" >&2; return 2 ;;
   esac
 }
@@ -32,8 +35,8 @@ cron_for () {
 resources_for () {
   case "$1" in
     board)    echo "1 512Mi 300s 0" ;;
-    triage)   echo "2 2Gi 1800s 0" ;;   # clone + up to 3 model loops
-    approval) echo "1 512Mi 600s 0" ;;  # sleeps 17s per build it fires
+    triage)   echo "2 2Gi 1500s 0" ;;   # clone + up to 2 model loops; stops picking new work at 12 min
+    approval) echo "1 512Mi 600s 0" ;;  # sleeps 17s per build it fires; 10 min < the 30 min gap
     *) echo "unknown surface: $1" >&2; return 2 ;;
   esac
 }

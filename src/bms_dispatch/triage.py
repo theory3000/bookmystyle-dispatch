@@ -29,6 +29,7 @@ import pathlib
 import re
 import shutil
 import subprocess
+import time
 from typing import Any, Optional
 
 from bms_dispatch import config as cfgmod
@@ -524,7 +525,15 @@ def run(*, dry_run: bool = False) -> dict[str, Any]:
     if picked:
         from anthropic import Anthropic
         client = Anthropic(api_key=credentials.anthropic_key())
+        # The managed 30-minute loop: a run must end before the next one starts,
+        # so stop picking new issues once the budget is spent. The issue in hand
+        # finishes; the rest wait for the next run.
+        budget = cfg["limits"].get("triage_budget_seconds")
+        started = time.monotonic()
         for _, _, key, mode, issue, comments in picked[:cap]:
+            if budget and time.monotonic() - started > budget:
+                log.info("budget of %ss spent; leaving %s#%d for the next run", budget, key, issue["number"])
+                break
             gh = clients[key]
             repo = cfgmod.repo(cfg, key)
             n = issue["number"]

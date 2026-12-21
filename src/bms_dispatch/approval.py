@@ -201,7 +201,7 @@ class Approval:
             why = hold_reason(issue, issues, open_prs, self.cfg, self.fired)
             if why:
                 # Report a hold once, on the run that approved it. Later runs
-                # re-check quietly, so the email doesn't repeat every 4 hours.
+                # re-check quietly, so the email doesn't repeat every half hour.
                 log.info("#%d held: %s", n, why)
                 if n in self.just_approved:
                     self.rep.add("held", self.title(issue), why, issue["html_url"])
