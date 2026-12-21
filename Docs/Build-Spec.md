@@ -61,9 +61,9 @@ What to keep from each:
 | Secrets | `bms-trello`, `bms-github-token`, `bms-anthropic-key`, `bms-report-webhook` |
 | Bot sign-off and marker | `BookMyStyleBot`, `## PROPOSED SPEC` |
 | Build workflow | `bms-build.yml` in each repo, concurrency group `bms-eng-{issue}` |
-| Issue branch | `issue-{n}-{short-slug}` |
+| Issue branch | `{kind}/issue-{n}-{first five words of the title}`, kind from the type label: `feature/`, `bugfix/`, `docs/`, `chore/` (renamed from the action's timestamped branch before the PR opens). `claude/` is for hand work in a Claude session |
 
-Schedules, America/Chicago, jittered off the other two loops: board `13 * * * *`, triage `19 */4 * * *`, approval `41 */4 * * *`.
+Schedules, America/Chicago: the managed 30-minute loop ([Loop-Standard.md](Loop-Standard.md)). Board `7,37 * * * *`, triage `13,43 * * * *`, approval `22,52 * * * *`. Changed from hourly/4-hourly on 2026-12-21.
 
 ## Config sketch
 
@@ -96,7 +96,7 @@ Schedules, America/Chicago, jittered off the other two loops: board `13 * * * *`
     "ios/", "android/", "Podfile", "*.xcodeproj", ".env"
   ],
   "contracts": ["/api/v1 response envelope", "app/controllers/api/v1/serializers.rb", "src/shared/types/api"],
-  "limits": {"dispatch_per_run": 5, "triage_per_run": 3, "open_agent_prs": 3, "stall_hours": 24}
+  "limits": {"dispatch_per_run": 5, "triage_per_run": 2, "triage_budget_seconds": 720, "open_agent_prs": 3, "stall_hours": 24}
 }
 `
 

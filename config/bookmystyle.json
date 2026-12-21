@@ -44,7 +44,8 @@
   },
   "limits": {
     "dispatch_per_run": 5,
-    "triage_per_run": 3,
+    "triage_per_run": 2,
+    "triage_budget_seconds": 720,
     "open_agent_prs": 3,
     "stall_hours": 24,
     "hand_closed_days": 7

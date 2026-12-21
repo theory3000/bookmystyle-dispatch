@@ -17,9 +17,11 @@ A card picks its repo with exactly one "Dispatch to api" or "Dispatch to mobile"
 
 | Surface | Job and scheduler | When (America/Chicago) | What it does |
 |---|---|---|---|
-| `board` | `bms-board` | `13 * * * *` | A dispatch-labelled card becomes an issue in its repo with no labels. The card is renamed `{key}#{n} {title}` and marked |
-| `triage` | `bms-triage` | `19 */4 * * *` | Across both repos, with one cap: drafts a spec for new issues, revises on a thumbs down or a reply, labels the issue, mirrors the card, heals missing cards |
-| `approval` | `bms-approval` | `41 */4 * * *` | Thumbs up starts a build unless a hold applies. Pull requests move cards to In Progress. A merge that's serving closes the issue and moves the card to Complete |
+| `board` | `bms-board` | `7,37 * * * *` | A dispatch-labelled card becomes an issue in its repo with no labels. The card is renamed `{key}#{n} {title}` and marked |
+| `triage` | `bms-triage` | `13,43 * * * *` | Across both repos, with one cap: drafts a spec for new issues, revises on a thumbs down or a reply, labels the issue, mirrors the card, heals missing cards |
+| `approval` | `bms-approval` | `22,52 * * * *` | Thumbs up starts a build unless a hold applies. Pull requests move cards to In Progress. A merge that's serving closes the issue and moves the card to Complete |
+
+This is the managed 30-minute loop, the standard for every card-to-engineering loop. See [Docs/Loop-Standard.md](Docs/Loop-Standard.md) for the timing rules and why it costs the same as a slow one.
 
 Every surface takes `--dry-run`: it reads everything for real and logs each write instead of sending it.
 
