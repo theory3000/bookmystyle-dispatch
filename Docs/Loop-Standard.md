@@ -23,7 +23,8 @@ A new loop keeps the same shape and moves the minutes a few places so two loops 
 1. **No run reaches its own next start.** Every job's task timeout is under 30 minutes. Triage also has a time budget: once it's spent, the issue in hand finishes and the rest wait for the next run.
 2. **Cap the model work per run.** Triage specs at most two issues a run. A backlog drains over a few runs instead of one long one.
 3. **Every write is safe to repeat.** Board marks a card before it moves on. Triage re-reads the issue right before posting and skips it if a spec is already the newest comment. Approval's labels are idempotent, and the build workflow has a concurrency group per issue.
-4. **Idle runs call no model.** A run with nothing to do reads Trello and GitHub and exits. This is what makes the fast clock cheap.
+4. **Branches read like the work.** A build branch is `claude/issue-{n}-{first five words of the title}`, never a timestamp, so a branch list says what each one is.
+5. **Idle runs call no model.** A run with nothing to do reads Trello and GitHub and exits. This is what makes the fast clock cheap.
 
 ## What it costs
 

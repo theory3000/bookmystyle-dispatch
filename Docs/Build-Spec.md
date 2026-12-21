@@ -61,7 +61,7 @@ What to keep from each:
 | Secrets | `bms-trello`, `bms-github-token`, `bms-anthropic-key`, `bms-report-webhook` |
 | Bot sign-off and marker | `BookMyStyleBot`, `## PROPOSED SPEC` |
 | Build workflow | `bms-build.yml` in each repo, concurrency group `bms-eng-{issue}` |
-| Issue branch | `issue-{n}-{short-slug}` |
+| Issue branch | `claude/issue-{n}-{first five words of the title}` (renamed from the action's timestamped branch before the PR opens) |
 
 Schedules, America/Chicago: the managed 30-minute loop ([Loop-Standard.md](Loop-Standard.md)). Board `7,37 * * * *`, triage `13,43 * * * *`, approval `22,52 * * * *`. Changed from hourly/4-hourly on 2026-12-21.
 
