@@ -93,7 +93,7 @@ def approver_verdict(reactions: list[dict], approvers: Iterable[str]) -> Optiona
 
 
 def _branch_matches(ref: str, n: int) -> bool:
-    # The build action may prefix its branch (claude/issue-{n}-<stamp>).
+    # Loop branches carry a kind prefix (bugfix/issue-{n}-<slug>, feature/...).
     tail = ref.rsplit("/", 1)[-1]
     return tail.startswith(f"issue-{n}-") or tail == f"issue-{n}"
 
