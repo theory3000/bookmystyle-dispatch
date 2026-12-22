@@ -88,7 +88,7 @@ Schedules, America/Chicago: the managed 30-minute loop ([Loop-Standard.md](Loop-
     "module:app":    {"repo": "mobile", "allow": ["src/", "__tests__/"]},
     "module:billing": {"repo": "api", "allow": [], "build_label": null}
   },
-  "tiers": {"tier:light": "sonnet", "tier:standard": "opus", "tier:deep": "fable"},
+  "tiers": {"tier:light": "sonnet", "tier:standard": "opus", "tier:deep": "opus"},
   "flags": ["do-not-auto-build", "contract:api-v1", "needs-ryan", "migration"],
   "never_auto_build": [
     "db/migrate/", "db/schema.rb", "config/credentials", "config/environments/production.rb",
