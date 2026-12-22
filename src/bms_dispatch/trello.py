@@ -86,6 +86,25 @@ class TrelloClient:
     def card_attachments(self, card_id: str) -> list[dict]:
         return self._get(f"/1/cards/{card_id}/attachments")
 
+    def attachment_bytes(self, card_id: str, att: dict, max_bytes: int) -> Optional[bytes]:
+        """Download a Trello-hosted upload, or None if it's too big or the fetch fails.
+
+        Uploads need the OAuth header, not the key and token in the query string."""
+        if not att.get("isUpload") or (att.get("bytes") or 0) > max_bytes:
+            return None
+        url = f"{self.base}/1/cards/{card_id}/attachments/{att['id']}/download/{att.get('fileName') or att.get('name')}"
+        try:
+            r = self.s.get(url, timeout=30, stream=True, headers={
+                "Authorization": f'OAuth oauth_consumer_key="{self.key}", oauth_token="{self.token}"'})
+            if r.status_code != 200:
+                log.warning("trello attachment %s -> %s", att.get("name"), r.status_code)
+                return None
+            data = r.raw.read(max_bytes + 1, decode_content=True)
+        except requests.RequestException as e:
+            log.warning("trello attachment %s: %s", att.get("name"), e)
+            return None
+        return None if len(data) > max_bytes else data
+
     # --- writes ---
     def create_card(self, *, list_id: str, name: str, desc: str,
                     label_ids: list[str], member_ids: list[str]) -> tuple[int, Any]:

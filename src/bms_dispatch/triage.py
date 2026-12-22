@@ -227,16 +227,22 @@ def tool_search(root: pathlib.Path, pattern: str, path: str = ".", glob: str = "
 def tool_specs(cfg: dict[str, Any], key: str) -> list[dict[str, Any]]:
     s = {"type": "string"}
     modules = sorted(cfgmod.modules_for(cfg, key))
+    # Every repo the dispatcher knows is readable, so a mobile ticket can read the
+    # API's docs and code and an api ticket can read the app. `repo` defaults to
+    # the issue's own repo.
+    repo = {"type": "string", "enum": sorted(cfgmod.repo_keys(cfg)),
+            "description": f"Which repo's clone to read. Defaults to `{key}`, the issue's repo."}
     return [
-        {"name": "list_files", "description": "List files and folders under a path in the clone, to a depth (default 2, max 6).",
+        {"name": "list_files", "description": "List files and folders under a path in a clone, to a depth (default 2, max 6).",
          "input_schema": {"type": "object", "additionalProperties": False, "required": ["path"],
-                          "properties": {"path": s, "depth": {"type": "integer"}}}},
-        {"name": "read_file", "description": "Read a text file from the clone with line numbers. Optional start and end lines.",
+                          "properties": {"path": s, "depth": {"type": "integer"}, "repo": repo}}},
+        {"name": "read_file", "description": "Read a text file from a clone with line numbers. Optional start and end lines.",
          "input_schema": {"type": "object", "additionalProperties": False, "required": ["path"],
-                          "properties": {"path": s, "start": {"type": "integer"}, "end": {"type": "integer"}}}},
-        {"name": "search", "description": "Search the clone for a regular expression (ripgrep). Optional path and file glob.",
+                          "properties": {"path": s, "start": {"type": "integer"}, "end": {"type": "integer"},
+                                         "repo": repo}}},
+        {"name": "search", "description": "Search a clone for a regular expression (ripgrep). Optional path and file glob.",
          "input_schema": {"type": "object", "additionalProperties": False, "required": ["pattern"],
-                          "properties": {"pattern": s, "path": s, "glob": s}}},
+                          "properties": {"pattern": s, "path": s, "glob": s, "repo": repo}}},
         {"name": "submit_spec",
          "description": "Hand the finished spec to the dispatcher. Call once, when the spec is ready.",
          "strict": True,
@@ -308,12 +314,20 @@ def _system_prompt(cfg: dict[str, Any], key: str) -> str:
     return (read_skill("triage.SKILL.md")
             + f"\n\n## This run\n\nThe issue is in the `{key}` repo, "
               f"`{cfg['repo_owner']}/{repo['name']}`. The clone is its `{repo['base_branch']}` branch.\n"
+            + "".join(f"\nAlso readable, with `repo: \"{k}\"`: `{cfg['repo_owner']}/{cfgmod.repo(cfg, k)['name']}` "
+                      f"at `{cfgmod.repo(cfg, k)['base_branch']}`. Reference only: the build can't see it.\n"
+                      for k in cfgmod.repo_keys(cfg) if k != key)
             + "\n## Dispatcher config\n\n```json\n" + json.dumps(rules, indent=2) + "\n```\n")
 
 
 def draft_spec(client: Any, issue: dict, comments: list[dict], mode: str,
-               cfg: dict[str, Any], root: pathlib.Path, key: str) -> tuple[Optional[dict], str]:
-    """Run the read-only loop for one issue. Returns (spec, note)."""
+               cfg: dict[str, Any], root: "pathlib.Path | dict[str, pathlib.Path]",
+               key: str) -> tuple[Optional[dict], str]:
+    """Run the read-only loop for one issue. Returns (spec, note).
+
+    `root` is the issue's clone, or a dict of clones by repo key so the model can
+    read the other repo too. The issue's own repo is the default."""
+    roots = root if isinstance(root, dict) else {key: root}
     tcfg = cfg["triage"]
     tools = tool_specs(cfg, key)
     system = [{"type": "text", "text": _system_prompt(cfg, key), "cache_control": {"type": "ephemeral"}}]
@@ -365,12 +379,15 @@ def draft_spec(client: Any, issue: dict, comments: list[dict], mode: str,
                         done = args
                         results.append({"type": "tool_result", "tool_use_id": b.id, "content": "received"})
                     continue
+                which = args.get("repo") or key
+                if b.name in ("list_files", "read_file", "search") and which not in roots:
+                    raise ValueError(f"repo must be one of {sorted(roots)}")
                 if b.name == "list_files":
-                    out = tool_list_files(root, args.get("path", "."), args.get("depth", 2))
+                    out = tool_list_files(roots[which], args.get("path", "."), args.get("depth", 2))
                 elif b.name == "read_file":
-                    out = tool_read_file(root, args["path"], args.get("start", 1), args.get("end", 0))
+                    out = tool_read_file(roots[which], args["path"], args.get("start", 1), args.get("end", 0))
                 elif b.name == "search":
-                    out = tool_search(root, args["pattern"], args.get("path", "."), args.get("glob", ""))
+                    out = tool_search(roots[which], args["pattern"], args.get("path", "."), args.get("glob", ""))
                 else:
                     out = f"unknown tool {b.name}"
                 results.append({"type": "tool_result", "tool_use_id": b.id, "content": out})
@@ -521,6 +538,7 @@ def run(*, dry_run: bool = False) -> dict[str, Any]:
     touched: dict[str, set[int]] = {k: set() for k in clients}
     results = []
     roots: dict[str, pathlib.Path] = {}
+    clone_failed: set[str] = set()
 
     if picked:
         from anthropic import Anthropic
@@ -535,11 +553,22 @@ def run(*, dry_run: bool = False) -> dict[str, Any]:
                 log.info("budget of %ss spent; leaving %s#%d for the next run", budget, key, issue["number"])
                 break
             gh = clients[key]
-            repo = cfgmod.repo(cfg, key)
             n = issue["number"]
-            if key not in roots:
-                roots[key] = clone(token, cfg["repo_owner"], repo["name"], repo["base_branch"], key)
-            spec, note = draft_spec(client, issue, comments, mode, cfg, roots[key], key)
+            # Clone every repo once per run: the issue's own, plus the others as
+            # read-only reference. A clone that fails leaves that repo unreadable,
+            # not the run broken, unless it's the issue's own.
+            for k in cfgmod.repo_keys(cfg):
+                if k in roots or k in clone_failed:
+                    continue
+                r = cfgmod.repo(cfg, k)
+                try:
+                    roots[k] = clone(token, cfg["repo_owner"], r["name"], r["base_branch"], k)
+                except RuntimeError as e:
+                    if k == key:
+                        raise
+                    clone_failed.add(k)
+                    log.warning("reference clone of %s failed: %s", k, e)
+            spec, note = draft_spec(client, issue, comments, mode, cfg, dict(roots), key)
             if spec is None:
                 rep.add("errors", f"{key}#{n} {issue['title']}", note, issue["html_url"])
                 continue

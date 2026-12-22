@@ -76,3 +76,25 @@ def test_card_type_only_when_unambiguous(cfg):
     T = cfg["board"]["type_labels"]
     assert card_type_of(card(1, [T["type:docs"]]), cfg) == "type:docs"
     assert card_type_of(card(1, [T["type:docs"], T["type:code"]]), cfg) is None
+
+
+def test_text_uploads_are_copied_in():
+    atts = [{"id": "a1", "name": "calendar.md", "fileName": "calendar.md", "mimeType": "text/markdown",
+             "bytes": 40, "url": "https://trello.com/a1", "isUpload": True},
+            {"id": "a2", "name": "mock.png", "mimeType": "image/png", "bytes": 9,
+             "url": "https://trello.com/a2", "isUpload": True}]
+    got = {"a1": b"# Calendar\n~~~~ not a fence end\n"}
+    body = build_issue_body(card(1), [], [], atts, card_type=None, tz_name="America/Chicago",
+                            repo_key="mobile", fetch=lambda a: got.get(a["id"]))
+    assert "### Attachment: calendar.md" in body and "# Calendar" in body
+    assert "~~~~~\n# Calendar" in body
+    assert "mock.png" in body and "not a text file" in body
+    assert "Triage inlines" not in body
+
+
+def test_text_upload_that_fails_to_fetch_stays_a_link():
+    atts = [{"id": "a1", "name": "big.md", "mimeType": "text/markdown", "bytes": 10,
+             "url": "https://trello.com/a1", "isUpload": True}]
+    body = build_issue_body(card(1), [], [], atts, card_type=None, tz_name="America/Chicago",
+                            repo_key="api", fetch=lambda a: None)
+    assert "### Attachment" not in body and "couldn't be copied in" in body
