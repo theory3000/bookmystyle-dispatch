@@ -69,7 +69,7 @@
     "type:setup": {"runner": "hosted"}
   },
   "mac_runner_ready": false,
-  "tiers": {"tier:light": "sonnet", "tier:standard": "opus", "tier:deep": "fable"},
+  "tiers": {"tier:light": "sonnet", "tier:standard": "opus", "tier:deep": "opus"},
   "flags": ["do-not-auto-build", "review-closely", "needs-design-doc", "needs-api", "needs-ryan", "migration", "api-contract", "native"],
   "never_auto_build": [
     "db/migrate/", "db/schema.rb", "db/structure.sql",
