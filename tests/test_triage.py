@@ -173,3 +173,30 @@ def test_loop_stops_on_refusal(cfg, tmp_path):
     client = _Client([_Resp([], stop="refusal")])
     got, note = triage.draft_spec(client, issue(1), [], "fresh", cfg, tmp_path.resolve(), "api")
     assert got is None and "declined" in note
+
+
+def test_loop_reads_the_other_repo(cfg, tmp_path):
+    api, mobile = tmp_path / "api", tmp_path / "mobile"
+    api.mkdir(); mobile.mkdir()
+    (api / "docs").mkdir()
+    (api / "docs" / "MOBILE_API.md").write_text("GET /api/v1/stylist/calendar\n")
+    script = [
+        _Resp([_Block(type="tool_use", id="t1", name="read_file",
+                      input={"path": "docs/MOBILE_API.md", "repo": "api"}),
+               _Block(type="tool_use", id="t2", name="read_file",
+                      input={"path": "x", "repo": "dispatch"})]),
+        _Resp([_Block(type="tool_use", id="t3", name="submit_spec",
+                      input=spec(module="module:mobile"))]),
+    ]
+    client = _Client(script)
+    roots = {"api": api.resolve(), "mobile": mobile.resolve()}
+    triage.draft_spec(client, issue(1), [], "fresh", cfg, roots, "mobile")
+    results = client.calls[1]["messages"][2]["content"]
+    assert "stylist/calendar" in results[0]["content"]
+    assert results[1]["is_error"] is True and "repo must be one of" in results[1]["content"]
+    assert "Also readable" in client.calls[0]["system"][0]["text"]
+
+
+def test_read_tools_offer_every_repo(cfg):
+    read = [t for t in triage.tool_specs(cfg, "mobile") if t["name"] == "read_file"][0]
+    assert read["input_schema"]["properties"]["repo"]["enum"] == ["api", "mobile"]

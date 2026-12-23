@@ -18,10 +18,12 @@ apply the matching GitHub label. The issue itself is still created bare.
 """
 from __future__ import annotations
 
+import re
+
 import datetime
 import logging
 import zoneinfo
-from typing import Any
+from typing import Any, Callable, Optional
 
 from bms_dispatch import config as cfgmod
 from bms_dispatch import credentials, matching
@@ -50,9 +52,24 @@ def _fmt_local(iso: str, tz: zoneinfo.ZoneInfo) -> str:
         return iso
 
 
+# Text uploads on a card are copied into the issue so triage can read them.
+# Anything else stays a link. The cap keeps the issue under GitHub's 65,536 limit.
+TEXT_ATTACHMENT_SUFFIXES = (".md", ".markdown", ".txt")
+MAX_ATTACHMENT_BYTES = 50_000
+MAX_INLINED_BYTES = 50_000
+
+
+def is_text_attachment(att: dict) -> bool:
+    name = (att.get("fileName") or att.get("name") or "").lower()
+    return bool(att.get("isUpload")) and name.endswith(TEXT_ATTACHMENT_SUFFIXES)
+
+
 def build_issue_body(card: dict, comments: list[dict], checklists: list[dict],
                      attachments: list[dict], *, card_type: str | None,
-                     tz_name: str, repo_key: str) -> str:
+                     tz_name: str, repo_key: str,
+                     fetch: Optional[Callable[[dict], Optional[bytes]]] = None) -> str:
+    """`fetch(att)` returns a text upload's bytes, or None. Without it, every
+    attachment is listed as a link."""
     tz = zoneinfo.ZoneInfo(tz_name)
     parts = [f"<!-- trello-card: {card['shortLink']} -->"]
     if card_type:
@@ -81,14 +98,25 @@ def build_issue_body(card: dict, comments: list[dict], checklists: list[dict],
 
     if attachments:
         parts += ["## Attachments", ""]
+        inlined, budget = [], MAX_INLINED_BYTES
         for att in attachments:
             mime = att.get("mimeType") or "link"
-            parts.append(f"- **{att.get('name') or '(unnamed)'}** ({mime}, "
-                         f"{_fmt_bytes(att.get('bytes'))}): {att.get('url')}")
-            if att.get("isUpload"):
-                parts.append("  Trello-hosted, so the build agent can't fetch it. Triage "
-                             "inlines whatever the spec needs from it.")
+            name = att.get("name") or "(unnamed)"
+            parts.append(f"- **{name}** ({mime}, {_fmt_bytes(att.get('bytes'))}): {att.get('url')}")
+            data = fetch(att) if fetch and is_text_attachment(att) else None
+            if data is not None and len(data) <= budget:
+                budget -= len(data)
+                inlined.append((name, data.decode("utf-8", "replace")))
+                parts.append("  Copied in full below.")
+            elif att.get("isUpload"):
+                why = ("couldn't be copied in (over 50 KB, or the download failed)" if is_text_attachment(att) else "not a text file")
+                parts.append(f"  Trello-hosted and {why}, so neither triage nor the build can open it. "
+                             "Paste what matters into a comment.")
         parts.append("")
+        for name, text in inlined:
+            # A fence longer than any run of tildes in the file, so the file can't close it.
+            fence = "~" * max(4, max((len(m) for m in re.findall(r"~+", text)), default=0) + 1)
+            parts += [f"### Attachment: {name}", "", fence, text.rstrip("\n"), fence, ""]
 
     parts += ["---", "",
               f"_From [this Trello card]({card['shortUrl']}) by the board run · "
@@ -158,7 +186,8 @@ def run(*, dry_run: bool = False) -> dict[str, Any]:
         body = build_issue_body(
             c, tr.card_comments(c["id"]), tr.card_checklists(c["id"]),
             tr.card_attachments(c["id"]), card_type=card_type_of(c, cfg),
-            tz_name=cfg["timezone"], repo_key=key)
+            tz_name=cfg["timezone"], repo_key=key,
+            fetch=lambda a, cid=c["id"]: tr.attachment_bytes(cid, a, MAX_ATTACHMENT_BYTES))
 
         s, resp = gh.create_issue(title, body)
         if dry_run:
