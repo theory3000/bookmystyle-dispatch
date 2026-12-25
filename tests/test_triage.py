@@ -200,3 +200,28 @@ def test_loop_reads_the_other_repo(cfg, tmp_path):
 def test_read_tools_offer_every_repo(cfg):
     read = [t for t in triage.tool_specs(cfg, "mobile") if t["name"] == "read_file"][0]
     assert read["input_schema"]["properties"]["repo"]["enum"] == ["api", "mobile"]
+
+
+class _Trello:
+    def __init__(self):
+        self.moves = []
+
+    def move_card(self, cid, lid):
+        self.moves.append((cid, lid))
+        return 200, None
+
+    def add_label(self, cid, lid):
+        return 200, None
+
+    def comment(self, cid, text):
+        return 200, None
+
+
+@pytest.mark.parametrize("lane,moves", [("on_deck", False), ("planning", False), ("in_progress", True)])
+def test_a_spec_leaves_an_on_deck_card_in_place(cfg, lane, moves):
+    lists = cfg["board"]["lists"]
+    card = {"id": "c1", "name": "api#14 Buffer minutes", "idList": lists[lane], "idLabels": []}
+    tr = _Trello()
+    note = triage.mirror_card(tr, [card], issue(14), spec(), "https://x", cfg, "fresh", "api")
+    assert note == "card updated"
+    assert tr.moves == ([("c1", lists["planning"])] if moves else [])
