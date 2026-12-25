@@ -82,6 +82,7 @@ The deploy check needs no secret. It runs as the job's service account, which ne
 - Multi-repo: every surface loops over `repos`, one GitHub client per repo, one per-run cap across both.
 - Done means serving for `api`, through `deploycheck.py`. Streetlights stops at reachable from the deploy branch.
 - The BMS rules above replace the Unreal ones. There's no Mac runner type; native work holds instead.
+- An On Deck lane sits between Planning and Doing: next up, and not waiting on anything in Planning. A person moves cards into it. Triage leaves them there when it posts a spec, and approval moves them to Doing when the build starts.
 
 ## Tests
 
