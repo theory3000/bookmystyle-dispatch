@@ -456,7 +456,9 @@ def mirror_card(tr: TrelloClient, cards: list[dict], issue: dict, spec: dict[str
         if isinstance(b, dict) and b.get("id"):
             cards.append(b)
         return "card created in Planning"
-    if card.get("idList") != planning:
+    # On Deck is a person's call that a card is next up, so a new or revised
+    # spec leaves it there. From anywhere else the card goes back to Planning.
+    if card.get("idList") not in (planning, board["lists"].get("on_deck")):
         tr.move_card(card["id"], planning)
     for lid in [board["labels"].get("loop"), type_id] + ([board["labels"].get("human_led")] if human else []):
         if lid and lid not in (card.get("idLabels") or []):
