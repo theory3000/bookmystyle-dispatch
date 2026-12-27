@@ -342,6 +342,10 @@ def draft_spec(client: Any, issue: dict, comments: list[dict], mode: str,
             output_config={"effort": tcfg.get("effort", "high")},
             betas=["server-side-fallback-2026-07-01"],
             fallbacks="default",
+            # Every turn resends the whole history. Without this, only the system
+            # prompt is cached and each turn pays full price for every file read
+            # so far. The marker on `system` stays: it's shared across issues.
+            cache_control={"type": "ephemeral"},
             system=system,
             tools=tools,
             messages=messages,
@@ -350,7 +354,8 @@ def draft_spec(client: Any, issue: dict, comments: list[dict], mode: str,
         log.info(json.dumps({"event": "turn", "issue": issue["number"], "turn": turn,
                              "stop": resp.stop_reason, "model": resp.model,
                              "in": u.input_tokens, "out": u.output_tokens,
-                             "cache_read": getattr(u, "cache_read_input_tokens", 0)}))
+                             "cache_read": getattr(u, "cache_read_input_tokens", 0),
+                             "cache_write": getattr(u, "cache_creation_input_tokens", 0)}))
         if resp.stop_reason == "refusal":
             return None, "the model declined this issue"
         if resp.stop_reason == "max_tokens":

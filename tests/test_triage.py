@@ -161,6 +161,8 @@ def test_loop_reads_then_retries_a_rejected_submit(cfg, tmp_path):
     first = client.calls[0]
     assert first["model"] == "claude-opus-5-5" and first["fallbacks"] == "default"
     assert first["thinking"] == {"type": "adaptive"}
+    # The growing history is cached on every turn, not just the system prompt.
+    assert all(c["cache_control"] == {"type": "ephemeral"} for c in client.calls)
     assert "tool_choice" not in first
     # The history is append-only: user, read, result, bad submit, rejection, ...
     msgs = client.calls[-1]["messages"]
