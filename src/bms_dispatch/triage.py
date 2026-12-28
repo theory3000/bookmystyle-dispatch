@@ -339,7 +339,7 @@ def draft_spec(client: Any, issue: dict, comments: list[dict], mode: str,
             model=tcfg["model"],
             max_tokens=16000,
             thinking={"type": "adaptive"},
-            output_config={"effort": tcfg.get("effort", "high")},
+            output_config={"effort": tcfg.get("effort", "medium")},
             betas=["server-side-fallback-2026-07-01"],
             fallbacks="default",
             # Every turn resends the whole history. Without this, only the system

@@ -48,7 +48,7 @@ Triage applies these after the model answers, so a model mistake can only make a
 
 ## How triage stays safe
 
-Python decides and writes. Claude only reads and drafts. The model gets three read-only tools on a shallow clone of the issue's repo (`list_files`, `read_file`, `search`) and `submit_spec`. It holds no token, has no shell and no network. The model is `claude-opus-5-5` at high effort with adaptive thinking and server-side refusal fallback on (`fallbacks: "default"`).
+Python decides and writes. Claude only reads and drafts. The model gets three read-only tools on a shallow clone of the issue's repo (`list_files`, `read_file`, `search`) and `submit_spec`. It holds no token, has no shell and no network. The model is `claude-opus-5-5` at medium effort with adaptive thinking and server-side refusal fallback on (`fallbacks: "default"`).
 
 ## Layout
 
