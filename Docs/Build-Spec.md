@@ -29,7 +29,7 @@ What BMS adds on top, in one line each:
 | Config | IDs inlined in the SKILL and code | `config/streetlights.json`, checked by `check.py` |
 | Holds | Implicit | Explicit: `do-not-auto-build`, one in-flight ticket per module, max 3 open agent PRs |
 | Done | Merged to `main` (theme: one more hop to `release`) | Merge commit reachable from deploy branch via compare |
-| Model | Opus 4.7 | `claude-opus-5-5`, high effort, refusal fallback on |
+| Model | Opus 4.7 | `claude-opus-5-5`, medium effort, refusal fallback on |
 
 What to keep from each:
 
