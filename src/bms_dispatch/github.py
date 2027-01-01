@@ -2,8 +2,8 @@
 
 The token is fine-grained and scoped to `theory3000/ai-booking` and
 `theory3000/bookmystyle-mobile` only:
-issues read and write, contents read, pull requests read, actions read and
-write. Every write goes through `_write`, which logs and skips in dry-run.
+issues read and write, contents read, pull requests read and write (the review
+surface labels and comments on them), actions read and write. Every write goes through `_write`, which logs and skips in dry-run.
 
 Paging is explicit (`per_page=100&page=N`), never Link-header following.
 """
@@ -119,12 +119,31 @@ class GithubClient:
         return list(self._pages(self._r("/pulls"), state=state, sort="updated",
                                 direction="desc", limit=limit))
 
+    def pull(self, n: int) -> dict:
+        return self._get(self._r(f"/pulls/{n}"))
+
+    def pull_files(self, n: int) -> list[str]:
+        return [f["filename"] for f in self._pages(self._r(f"/pulls/{n}/files"), limit=3000)]
+
+    def commit(self, sha: str) -> dict:
+        return self._get(self._r(f"/commits/{sha}"))
+
+    def branch_sha(self, branch: str) -> str:
+        return self._get(self._r(f"/branches/{quote(branch, safe='')}"))["commit"]["sha"]
+
+    def labels(self) -> list[dict]:
+        return list(self._pages(self._r("/labels")))
+
     def compare(self, base: str, head: str) -> dict:
         return self._get(self._r(f"/compare/{quote(base, safe='')}...{quote(head, safe='')}"))
 
     def workflow_runs(self, workflow: str, limit: int = 30) -> list[dict]:
         return list(self._pages(self._r(f"/actions/workflows/{workflow}/runs"),
                                 key="workflow_runs", limit=limit))
+
+    def runs_for(self, sha: str) -> list[dict]:
+        """Every workflow run on one commit."""
+        return list(self._pages(self._r("/actions/runs"), key="workflow_runs", head_sha=sha))
 
     def file_exists(self, path: str, ref: str) -> bool:
         s, _ = self._call("GET", self._r(f"/contents/{quote(path)}"), params={"ref": ref})
@@ -139,6 +158,10 @@ class GithubClient:
 
     def add_labels(self, n: int, labels: list[str]) -> tuple[int, Any]:
         return self._write("POST", self._r(f"/issues/{n}/labels"), json={"labels": labels})
+
+    def create_label(self, name: str, color: str, description: str) -> tuple[int, Any]:
+        return self._write("POST", self._r("/labels"),
+                           json={"name": name, "color": color, "description": description})
 
     def remove_label(self, n: int, label: str) -> tuple[int, Any]:
         # 404 means it was not there, which is the outcome we wanted.

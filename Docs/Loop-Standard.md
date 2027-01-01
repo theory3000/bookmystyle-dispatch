@@ -6,13 +6,14 @@ A person labels a card, reads a spec and gives it a 👍. Everything between tho
 
 ## The schedule
 
-Three surfaces, each twice an hour, offset so one card can go from label to build inside a single half hour.
+Four surfaces, each twice an hour. The first three are offset so one card can go from label to build inside a single half hour. Review picks up the build's PR after that.
 
 | Surface | Cron (local time) | Finishes within |
 |---|---|---|
 | board | `7,37 * * * *` | 5 min |
 | triage | `13,43 * * * *` | 25 min (stops taking new work at 12) |
 | approval | `22,52 * * * *` | 10 min |
+| review | `1,31 * * * *` | 29 min (starts no new review after 15) |
 
 The build isn't scheduled. Approval adds the build label and GitHub Actions starts it right away.
 
@@ -28,7 +29,7 @@ A new loop keeps the same shape and moves the minutes a few places so two loops 
 
 ## What it costs
 
-Model tokens are spent per ticket: one spec, one build. The same tickets cost the same on any schedule.
+Model tokens are spent per ticket: one spec, one build, and one review per pushed commit. The same tickets cost the same on any schedule.
 
 The clock itself only costs Cloud Run time. A full idle cycle is about 100 vCPU-seconds, so 48 cycles a day is roughly 144k vCPU-seconds a month. That sits inside Cloud Run's monthly free tier when nothing else on the billing account uses it, and costs a few dollars when something does. Cloud Scheduler is free for the first three jobs per billing account, then $0.10 per job per month.
 
@@ -37,5 +38,5 @@ The slow clock doesn't save money. It only makes a 👍 wait hours.
 ## Operating it
 
     ./deploy/job.sh triage          # after any change to code or resources
-    ./deploy/schedulers.sh          # creates or updates all three; safe to re-run
+    ./deploy/schedulers.sh          # creates or updates all four; safe to re-run
     gcloud scheduler jobs pause bms-triage --location us-central1 --project bookmystyle-dev

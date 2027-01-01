@@ -1,6 +1,7 @@
 """Entry point and the Cloud Run Job's ENTRYPOINT. Routes by --surface.
 
-Each surface runs as its own job (bms-board, bms-triage, bms-approval) from one
+Each surface runs as its own job (bms-board, bms-triage, bms-approval,
+bms-review) from one
 image. The scheduler's override body sends the same args the job was deployed
 with; both come from `run_args` in deploy/config.sh.
 """
@@ -15,6 +16,7 @@ SURFACES = {
     "board": "Trello cards with the dispatch label become GitHub issues.",
     "triage": "Draft or revise a spec for each issue that needs one.",
     "approval": "Thumbs to builds, pull requests to lanes, merges to Complete.",
+    "review": "A second agent reads each build PR and posts a verdict. Never merges.",
 }
 
 
@@ -47,6 +49,8 @@ def main(argv: list[str] | None = None) -> int:
         from bms_dispatch.board import run
     elif args.surface == "triage":
         from bms_dispatch.triage import run
+    elif args.surface == "review":
+        from bms_dispatch.review import run
     else:
         from bms_dispatch.approval import run
     summary = run(dry_run=args.dry_run)

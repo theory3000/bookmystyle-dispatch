@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The single source of truth for the deploy. Source it, don't execute it.
 #
-# One image, three Cloud Run Jobs (one per surface, sized to its work), three
+# One image, four Cloud Run Jobs (one per surface, sized to its work), four
 # schedulers. Everything that describes a run comes from run_args below, so the
 # job's default args and the scheduler's override body can't drift apart.
 
@@ -13,7 +13,7 @@ IMAGE="${IMAGE:-${REGION}-docker.pkg.dev/${PROJECT}/${AR_REPO}/bms-dispatch:late
 SA_NAME="bms-dispatch-runner"
 SA="${SA_NAME}@${PROJECT}.iam.gserviceaccount.com"
 ROLE_ID="bmsJobRunner"
-SURFACES="board triage approval"
+SURFACES="board triage approval review"
 
 job_name ()  { echo "bms-$1"; }          # board -> bms-board
 sched_name () { echo "bms-$1"; }
@@ -27,6 +27,7 @@ cron_for () {
     board)    echo "7,37 * * * *" ;;
     triage)   echo "13,43 * * * *" ;;
     approval) echo "22,52 * * * *" ;;
+    review)   echo "1,31 * * * *" ;;
     *) echo "unknown surface: $1" >&2; return 2 ;;
   esac
 }
@@ -37,6 +38,7 @@ resources_for () {
     board)    echo "1 512Mi 300s 0" ;;
     triage)   echo "2 2Gi 1500s 0" ;;   # clone + up to 2 model loops; stops picking new work at 12 min
     approval) echo "1 512Mi 600s 0" ;;  # sleeps 17s per build it fires; 10 min < the 30 min gap
+    review)   echo "2 2Gi 1700s 0" ;;   # starts no new review after 15 min; /tmp is memory
     *) echo "unknown surface: $1" >&2; return 2 ;;
   esac
 }
@@ -45,6 +47,7 @@ resources_for () {
 secrets_for () {
   case "$1" in
     triage) echo "bms-trello bms-github-token bms-anthropic-key bms-report-webhook" ;;
+    review) echo "bms-github-token bms-anthropic-key bms-report-webhook" ;;
     *)      echo "bms-trello bms-github-token bms-report-webhook" ;;
   esac
 }

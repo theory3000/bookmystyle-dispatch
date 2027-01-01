@@ -40,9 +40,9 @@ def test_send_uses_a_browser_user_agent(monkeypatch):
     assert seen["ua"].startswith("Mozilla/5.0") and seen["keys"] == ["htmlBody", "subject"]
 
 
-def test_help_lists_three_surfaces(capsys):
+def test_help_lists_every_surface(capsys):
     with pytest.raises(SystemExit):
         cli.main(["--help"])
     out = capsys.readouterr().out
-    for s in ("board", "triage", "approval"):
+    for s in ("board", "triage", "approval", "review"):
         assert s in out

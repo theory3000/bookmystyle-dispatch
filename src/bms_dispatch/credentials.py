@@ -15,7 +15,7 @@ whitespace, and the SDK reports it as a connection error. So:
 |---------------------|------------------------|-------------------------|
 | `bms-trello`         | `BMS_TRELLO_JSON`       | {"key": .., "token": ..}|
 | `bms-github-token`   | `BMS_GITHUB_TOKEN`      | fine-grained token      |
-| `bms-anthropic-key`  | `BMS_ANTHROPIC_KEY`     | API key (triage only)   |
+| `bms-anthropic-key`  | `BMS_ANTHROPIC_KEY`     | API key (triage, review)   |
 | `bms-report-webhook` | `BMS_REPORT_WEBHOOK`    | the report scenario URL |
 
 No value from this module is ever logged.
