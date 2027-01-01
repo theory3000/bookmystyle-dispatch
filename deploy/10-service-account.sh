@@ -11,7 +11,7 @@ if gcloud iam service-accounts describe "$SA" --project "$PROJECT" &>/dev/null; 
   echo "ok   service account ${SA_NAME} exists"
 else
   gcloud iam service-accounts create "$SA_NAME" --project "$PROJECT" \
-    --display-name="BookMyStyle dispatch runner (board, triage, approval)" >/dev/null
+    --display-name="BookMyStyle dispatch runner (board, triage, approval, review)" >/dev/null
   echo "ok   created service account ${SA_NAME}"
 fi
 

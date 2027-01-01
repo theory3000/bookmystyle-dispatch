@@ -1,7 +1,7 @@
 """The run report: one email per run, only when something changed.
 
 Grouped by what happened, in this order: dispatched, specs posted, approved,
-held, built, merged, stalled, errors. Each surface adds lines to a `Report`
+held, built, reviewed, merged, stalled, errors. Each surface adds lines to a `Report`
 and calls `send()` once at the end.
 
 Delivery is the webhook in `bms-report-webhook` (a Make scenario that emails
@@ -30,6 +30,9 @@ GROUPS = (
     ("approved", "Approved"),
     ("held", "Held"),
     ("built", "Built"),
+    ("review_changes", "Needs changes"),
+    ("review_human", "Needs your call"),
+    ("review_pass", "Passed review"),
     ("merged", "Merged"),
     ("stalled", "Stalled"),
     ("errors", "Errors"),

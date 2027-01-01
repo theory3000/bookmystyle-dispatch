@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the image and deploy one or all surface jobs. Safe to re-run.
 #
-#     ./deploy/job.sh                         build, deploy all three
+#     ./deploy/job.sh                         build, deploy all four
 #     ./deploy/job.sh board                   build, deploy bms-board
 #     BMS_SKIP_BUILD=1 ./deploy/job.sh triage  redeploy the current image
 #     BMS_EXTRA_ARGS=--dry-run ./deploy/job.sh board

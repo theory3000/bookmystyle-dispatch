@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The only place the schedulers are defined. Safe to re-run.
 #
-#     ./deploy/schedulers.sh              all three
+#     ./deploy/schedulers.sh              all four
 #     ./deploy/schedulers.sh board        one
 #
 # The scheduler calls the Run API with override args. roles/run.invoker has

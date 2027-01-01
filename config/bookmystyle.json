@@ -56,6 +56,15 @@
     "effort": "medium",
     "max_turns": 40
   },
+  "review": {
+    "model": "claude-opus-5-6",
+    "effort": "high",
+    "max_turns": 30,
+    "per_run": 3,
+    "start_by_seconds": 900,
+    "settle_minutes": 5,
+    "ci_wait_minutes": 45
+  },
   "modules": {
     "module:api":     {"repo": "api", "allow": ["app/", "lib/", "config/locales/", "spec/", "docs/"], "build_label": "build:claude"},
     "module:agents":  {"repo": "api", "allow": ["app/services/ai/", "app/models/ai/", "spec/"], "build_label": "build:claude"},

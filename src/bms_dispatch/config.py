@@ -44,7 +44,9 @@ def validate(cfg: dict[str, Any]) -> dict[str, Any]:
                 "board.lists.in_progress", "board.lists.complete",
                 "board.labels.dispatch", "board.labels.in_triage",
                 "board.labels.loop", "limits", "modules", "tiers", "types",
-                "flags", "never_auto_build", "contracts", "triage.model"):
+                "flags", "never_auto_build", "contracts", "triage.model",
+                "review.model", "review.effort", "review.max_turns", "review.per_run",
+                "review.start_by_seconds", "review.settle_minutes", "review.ci_wait_minutes"):
         need(key)
     if not cfg["repos"]:
         raise ConfigError("config.repos is empty")

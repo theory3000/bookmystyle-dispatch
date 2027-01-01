@@ -7,7 +7,7 @@ Run from the repo root on your Mac. Each step is safe to re-run. Nothing here pr
 1. Get `ai-booking` `main` green. The loop leans on CI, and `main` has been red since #169.
 2. GCP prep: `gcloud config configurations create bookmystyle`, `gcloud auth login` with the account that owns BMS billing, `gcloud projects create bookmystyle-dev`, link billing, a $25 budget alert, `gcloud config set project bookmystyle-dev`.
 3. Make the credentials and save them in the vault's `.secrets/` (the scripts strip trailing newlines):
-   - `bms-github-token.txt`: fine-grained token, repos `theory3000/ai-booking` and `theory3000/bookmystyle-mobile` only. Issues RW, Contents R, Pull requests R, Actions RW.
+   - `bms-github-token.txt`: fine-grained token, repos `theory3000/ai-booking` and `theory3000/bookmystyle-mobile` only. Issues RW, Contents R, Pull requests RW, Actions RW.
    - `bms-anthropic-key.txt`: a BookMyStyle API key.
    - `bms-report-webhook.txt`: the Make report scenario URL. Optional at first; runs log and skip the email without it.
    Trello uses `ppp-trello.json` (only key and token are pushed).
@@ -16,7 +16,7 @@ Run from the repo root on your Mac. Each step is safe to re-run. Nothing here pr
 ## 1. Prove it locally (dry, nothing writes)
 
     python3 -m venv .venv && . .venv/bin/activate && pip install -e '.[dev]'
-    pytest                                   # 52 pass
+    pytest                                   # all pass
     export BMS_TRELLO_JSON="$(cat ~/Vaults/The\ Bad\ Manor/.secrets/ppp-trello.json)"
     export BMS_GITHUB_TOKEN="$(cat ~/Vaults/The\ Bad\ Manor/.secrets/bms-github-token.txt)"
     python -m bms_dispatch.check             # every id resolves; prints label ids and your member id
@@ -30,7 +30,7 @@ Label ids and `approver_member_id` are already in config. Expected on the first 
     ./deploy/00-enable-apis.sh
     ./deploy/secrets.sh
     ./deploy/10-service-account.sh           # also grants run.viewer on ai-booking-app-456507 if you can
-    BMS_EXTRA_ARGS=--dry-run ./deploy/job.sh # builds the image, deploys all three jobs dry
+    BMS_EXTRA_ARGS=--dry-run ./deploy/job.sh # builds the image, deploys all four jobs dry
     ./deploy/show.sh
 
 Every script refuses to run unless PROJECT contains "bookmystyle", so a Foodguides or Streetlights shell can't deploy here by accident.
@@ -44,6 +44,14 @@ Every script refuses to run unless PROJECT contains "bookmystyle", so a Foodguid
 ## 4. Triage, then approval
 
 Same pattern: run dry with `gcloud run jobs execute`, read the spec it logged, then `./deploy/job.sh triage` live. Approval goes live once `bms-build.yml` is on a repo and its `ANTHROPIC_API_KEY` secret is set. `bookmystyle-mobile` ships the workflow with its seed PR; `ai-booking` needs it added.
+
+## 4b. PR review
+
+1. Edit the token behind `bms-github-token` on GitHub and set **Pull requests** to **Read and write**. The value doesn't change, so there's nothing to re-push. Without it the run fails before it calls Claude, and the email says so.
+2. `./deploy/job.sh review && ./deploy/schedulers.sh review`
+3. `/fix` needs `bms-fix.yml` on `main` in both repos. It uses the `ANTHROPIC_API_KEY` secret the builds already have.
+
+To see what it would review first: `BMS_EXTRA_ARGS=--dry-run ./deploy/job.sh review`, then `gcloud run jobs execute bms-review --region us-central1 --wait`.
 
 ## 5. Schedulers (only after each surface has run live once)
 

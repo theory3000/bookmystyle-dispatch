@@ -14,8 +14,8 @@ COPY config/ ./config/
 RUN pip install --no-cache-dir .
 
 # Fail the build, not the first scheduled run, on a broken import or config.
-RUN python -c "import bms_dispatch.board, bms_dispatch.triage, bms_dispatch.approval, anthropic; print('surfaces import clean')"
+RUN python -c "import bms_dispatch.board, bms_dispatch.triage, bms_dispatch.approval, bms_dispatch.review, anthropic; print('surfaces import clean')"
 RUN python -c "from bms_dispatch import config; config.load(); print('config valid')"
-RUN python -c "from bms_dispatch.skills import read; assert read('triage.SKILL.md').startswith('# BookMyStyle triage'); print('triage SKILL bundled')"
+RUN python -c "from bms_dispatch.skills import read; assert read('triage.SKILL.md').startswith('# BookMyStyle triage'); assert 'submit_review' in read('review.SKILL.md'); print('SKILLs bundled')"
 
 ENTRYPOINT ["python", "-m", "bms_dispatch"]
